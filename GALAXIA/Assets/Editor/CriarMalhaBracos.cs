@@ -2,82 +2,69 @@
 using UnityEngine;
 using UnityEditor;
 
-public static class CriarMalhaBracos
+public class CriarMalhaBracos
 {
-    [MenuItem("Galaxia Roxa/Criar malha dos bracos")]
-    public static void Criar()
+    [MenuItem("Galaxia Roxa/Corrigir malha dos bracos")]
+    static void Criar()
     {
-        const int quantidade = 12400;
-
-        Random.InitState(881126);
+        const int quantidade = 12399;
 
         Vector3[] vertices = new Vector3[quantidade];
         int[] triangulos = new int[quantidade];
 
+        Random.InitState(1917);
+
         for (int i = 0; i < quantidade; i++)
         {
-            vertices[i] = PontoBraco();
+            float r = Mathf.Lerp(0.7f, 5.8f,
+                Mathf.Pow(Random.value, 0.9f));
+
+            int braco = Random.value < 0.5f ? 0 : 1;
+            float desvio = Random.value < 0.29f ? 1.30f : 0f;
+
+            float angulo =
+                4.85f * Mathf.Log((r + 0.65f) / 1.15f)
+                + braco * Mathf.PI
+                + desvio;
+
+            float largura = 0.28f;
+
+            angulo += Random.Range(-1f, 1f)
+                * largura / Mathf.Max(0.6f, r);
+
+            angulo += 0.085f
+                * Mathf.Sin(r * 2.2f + braco);
+
+            r = Mathf.Max(0.03f,
+                r + Random.Range(-1f, 1f) * largura * 0.55f);
+
+            float x = r * Mathf.Cos(angulo);
+            float y = r * Mathf.Sin(angulo);
+            float z = Random.Range(-0.08f, 0.08f);
+
+            vertices[i] = new Vector3(x, y, z);
             triangulos[i] = i;
         }
 
-        Mesh malha = new Mesh();
-        malha.name = "MalhaPontosBracosAzuis";
-        malha.indexFormat =
-            UnityEngine.Rendering.IndexFormat.UInt32;
+        Mesh malha = AssetDatabase.LoadAssetAtPath<Mesh>(
+            "Assets/MalhaPontosBracosAzuis.asset");
 
+        if (malha == null)
+        {
+            malha = new Mesh();
+            AssetDatabase.CreateAsset(
+                malha,
+                "Assets/MalhaPontosBracosAzuis.asset");
+        }
+
+        malha.Clear();
         malha.vertices = vertices;
         malha.triangles = triangulos;
         malha.RecalculateBounds();
 
-        AssetDatabase.CreateAsset(
-            malha,
-            "Assets/MalhaPontosBracosAzuis.asset"
-        );
-
+        EditorUtility.SetDirty(malha);
         AssetDatabase.SaveAssets();
 
-        Debug.Log("Malha dos bracos espirais criada!");
-    }
-
-    static float U()
-    {
-        return Random.value;
-    }
-
-    static float G()
-    {
-        return Mathf.Sqrt(
-            -2f * Mathf.Log(Mathf.Max(0.000001f, U()))
-        ) * Mathf.Cos(2f * Mathf.PI * U());
-    }
-
-    static Vector3 PontoBraco()
-    {
-        float min = 0.65f;
-        float max = 7.9f;
-        float largura = 0.67f;
-        float deslocamento = 0.04f;
-        float altura = 0.10f;
-
-        float r = Mathf.Lerp(
-            min, max, Mathf.Pow(U(), 0.90f)
-        );
-
-        int arm = U() < 0.5f ? 0 : 1;
-        float ramo = U() < 0.29f ? 1.30f : 0f;
-
-        float a = 4.85f * Mathf.Log((r + 0.65f) / 1.15f)
-                  + arm * Mathf.PI + ramo + deslocamento;
-
-        a += G() * largura / Mathf.Max(0.6f, r)
-             + 0.085f * Mathf.Sin(r * 2.2f + arm);
-
-        r = Mathf.Max(0.03f, r + G() * largura * 0.55f);
-
-        return new Vector3(
-            r * Mathf.Cos(a),
-            r * Mathf.Sin(a),
-            G() * altura
-        );
+        Debug.Log("Malha dos braços corrigida!");
     }
 }

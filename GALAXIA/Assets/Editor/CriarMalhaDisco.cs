@@ -2,46 +2,59 @@
 using UnityEngine;
 using UnityEditor;
 
-public static class CriarMalhaDisco
+public class CriarMalhaDisco
 {
-    [MenuItem("Galaxia Roxa/Criar malha do disco")]
-    public static void Criar()
+    [MenuItem("Galaxia Roxa/Corrigir malha do disco")]
+    static void Criar()
     {
-        const int quantidade = 6200;
-        const float raio = 7.8f;
-        const float espessura = 0.10f;
+        const int quantidade = 12399;
 
         Vector3[] vertices = new Vector3[quantidade];
+        int[] triangulos = new int[quantidade];
+
+        Random.InitState(1917);
 
         for (int i = 0; i < quantidade; i++)
         {
-            float t = (i + 0.5f) / quantidade;
-            float r = Mathf.Sqrt(t) * raio;
-            float angulo = i * 2.39996323f;
+            float r;
 
-            float x = Mathf.Cos(angulo) * r;
-            float y = Mathf.Sin(angulo) * r;
-            float z = Random.Range(-espessura, espessura);
+            do
+            {
+                r = -1.6f * Mathf.Log(
+                    Mathf.Max(0.00001f,
+                    Random.value * Random.value));
+            }
+            while (r > 5.8f);
+
+            float angulo = Random.value * Mathf.PI * 2f;
+
+            float x = r * Mathf.Cos(angulo);
+            float y = r * Mathf.Sin(angulo);
+            float z = Random.Range(-0.08f, 0.08f);
 
             vertices[i] = new Vector3(x, y, z);
+            triangulos[i] = i;
         }
 
-        Mesh malha = new Mesh();
-        malha.name = "MalhaPontosDiscoRoxo";
-        malha.indexFormat =
-            UnityEngine.Rendering.IndexFormat.UInt32;
+        Mesh malha = AssetDatabase.LoadAssetAtPath<Mesh>(
+            "Assets/MalhaPontosDiscoRoxo.asset");
+
+        if (malha == null)
+        {
+            malha = new Mesh();
+            AssetDatabase.CreateAsset(
+                malha,
+                "Assets/MalhaPontosDiscoRoxo.asset");
+        }
+
+        malha.Clear();
         malha.vertices = vertices;
-        malha.bounds = new Bounds(
-            Vector3.zero,
-            new Vector3(raio * 2, raio * 2, espessura * 2)
-        );
+        malha.triangles = triangulos;
+        malha.RecalculateBounds();
 
-        AssetDatabase.CreateAsset(
-            malha,
-            "Assets/MalhaPontosDiscoRoxo.asset"
-        );
-
+        EditorUtility.SetDirty(malha);
         AssetDatabase.SaveAssets();
-        Debug.Log("Malha do disco criada!");
+
+        Debug.Log("Malha do disco corrigida!");
     }
 }
